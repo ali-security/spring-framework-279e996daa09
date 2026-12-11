@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import reactor.core.publisher.Mono;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -63,7 +64,10 @@ class UrlHandlerFilterTests {
 	@Test
 	void redirect() throws URISyntaxException {
 		testRedirect("/**", new URI(null, null, "/path/123/", "foo=bar", null), "/path/123?foo=bar");
-		// no way to create java.net.URI with leading slashes
+		// leading slashes only parse as path with a scheme and host present
+		testRedirect("/**", URI.create("http://localhost//path/123/"), "/path/123");
+		testRedirect("/**", URI.create("http://localhost///path/123/"), "/path/123");
+		testRedirect("/**", URI.create("http://localhost////path/123/"), "/path/123");
 	}
 
 	private static void testRedirect(String pattern, URI uri, String location) {
@@ -77,7 +81,7 @@ class UrlHandlerFilterTests {
 				.hasMessageContaining("No argument value was captured");
 
 		assertThat(exchange.getResponse().getStatusCode()).isEqualTo(status);
-		assertThat(exchange.getResponse().getHeaders().getLocation()).isEqualTo(URI.create(location));
+		assertThat(exchange.getResponse().getHeaders().getFirst(HttpHeaders.LOCATION)).isEqualTo(location);
 	}
 
 	@Test
